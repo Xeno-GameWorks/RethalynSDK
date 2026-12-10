@@ -39,11 +39,14 @@ int32_t init_module(const RthHostApi *host, RthModule *out, const char *name) {
     g_host = host;
     out->abi_version = RTH_ABI_VERSION;
     out->name = name;
-    out->user = new T();
+    out->create_instance = [](void *, RthEntity) -> void * { return static_cast<Behaviour *>(new T()); };
     out->on_start   = [](void *u, RthEntity e) { static_cast<Behaviour *>(u)->start(Entity(e)); };
     out->on_update  = [](void *u, RthEntity e, float dt) { static_cast<Behaviour *>(u)->update(Entity(e), dt); };
-    out->on_destroy = [](void *u, RthEntity e) { static_cast<Behaviour *>(u)->destroy(Entity(e)); };
-    out->on_unload  = [](void *u) { delete static_cast<Behaviour *>(u); };
+    out->on_destroy = [](void *u, RthEntity e) {
+        auto *b = static_cast<Behaviour *>(u);
+        b->destroy(Entity(e));
+        delete b;
+    };
     return 0;
 }
 

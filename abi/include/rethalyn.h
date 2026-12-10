@@ -50,17 +50,25 @@ typedef struct RthHostApi {
     float     (*time_seconds)(void);
 } RthHostApi;
 
-/* Callbacks a module provides. Any may be NULL. `user` is module-owned state. */
+/*
+ * Callbacks a module provides. Any may be NULL.
+ *
+ * A library is loaded once; `user` is its module-wide state. Each engine object
+ * using the module gets its own instance from create_instance (if NULL, every
+ * object shares `user` as its instance). on_destroy is the last call an
+ * instance receives; it frees the instance if create_instance made one.
+ */
 typedef struct RthModule {
     uint32_t size;
     uint32_t abi_version;
     const char *name;
     void *user;
 
-    void (*on_start)(void *user, RthEntity self);
-    void (*on_update)(void *user, RthEntity self, float dt);
-    void (*on_destroy)(void *user, RthEntity self);
-    void (*on_unload)(void *user);   /* before the library is unloaded */
+    void *(*create_instance)(void *user, RthEntity self);
+    void  (*on_start)(void *instance, RthEntity self);
+    void  (*on_update)(void *instance, RthEntity self, float dt);
+    void  (*on_destroy)(void *instance, RthEntity self);
+    void  (*on_unload)(void *user);   /* before the library is unloaded */
 } RthModule;
 
 /*

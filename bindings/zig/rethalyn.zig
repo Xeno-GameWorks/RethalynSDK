@@ -32,21 +32,25 @@ pub fn exportModule(comptime T: type, comptime name: [:0]const u8) void {
         fn self(u: ?*anyopaque) *T { return @ptrCast(@alignCast(u.?)); }
         fn start(u: ?*anyopaque, e: c.RthEntity) callconv(.C) void { if (@hasDecl(T, "start")) self(u).start(.{ .h = e }); }
         fn update(u: ?*anyopaque, e: c.RthEntity, dt: f32) callconv(.C) void { if (@hasDecl(T, "update")) self(u).update(.{ .h = e }, dt); }
-        fn destroy(u: ?*anyopaque, e: c.RthEntity) callconv(.C) void { if (@hasDecl(T, "destroy")) self(u).destroy(.{ .h = e }); }
-        fn unload(u: ?*anyopaque) callconv(.C) void { std.heap.c_allocator.destroy(self(u)); }
+        fn destroy(u: ?*anyopaque, e: c.RthEntity) callconv(.C) void {
+            if (@hasDecl(T, "destroy")) self(u).destroy(.{ .h = e });
+            std.heap.c_allocator.destroy(self(u));
+        }
+        fn create(_: ?*anyopaque, _: c.RthEntity) callconv(.C) ?*anyopaque {
+            const obj = std.heap.c_allocator.create(T) catch return null;
+            obj.* = .{};
+            return obj;
+        }
 
         fn init(h: [*c]const c.RthHostApi, out: [*c]c.RthModule) callconv(.C) i32 {
             if (h == null or h.*.abi_version != c.RTH_ABI_VERSION) return 1;
             host = h;
-            const obj = std.heap.c_allocator.create(T) catch return 2;
-            obj.* = .{};
             out.*.abi_version = c.RTH_ABI_VERSION;
             out.*.name = name.ptr;
-            out.*.user = obj;
+            out.*.create_instance = create;
             out.*.on_start = start;
             out.*.on_update = update;
             out.*.on_destroy = destroy;
-            out.*.on_unload = unload;
             return 0;
         }
     };

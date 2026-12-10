@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using UnityEngine;
 
@@ -11,6 +12,7 @@ namespace Rethalyn
         public string modulePath;
 
         RethalynModule module;
+        IntPtr instance;
         ulong self;
 
         void Awake()
@@ -18,19 +20,30 @@ namespace Rethalyn
             var path = Path.IsPathRooted(modulePath)
                 ? modulePath
                 : Path.Combine(Application.streamingAssetsPath, "Rethalyn", modulePath);
-            try { module = RethalynModule.Load(path); }
-            catch (System.Exception e) { Debug.LogException(e, this); enabled = false; return; }
-            self = RethalynHost.HandleFor(transform);
+            try
+            {
+                module = RethalynModule.Acquire(path);
+                self = RethalynHost.HandleFor(transform);
+                instance = module.CreateInstance(self);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e, this);
+                module?.Release();
+                module = null;
+                enabled = false;
+            }
         }
 
-        void Start() => module?.Start(self);
-        void Update() => module?.Update(self, Time.deltaTime);
+        void Start() => module?.Start(instance, self);
+        void Update() => module?.Update(instance, self, Time.deltaTime);
 
         void OnDestroy()
         {
             if (module == null) return;
-            module.Destroy(self);
-            module.Dispose();
+            module.Destroy(instance, self);
+            module.Release();
+            module = null;
             RethalynHost.Release(transform);
         }
     }

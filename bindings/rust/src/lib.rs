@@ -44,6 +44,7 @@ pub mod sys {
         pub abi_version: u32,
         pub name: *const c_char,
         pub user: *mut c_void,
+        pub create_instance: Option<extern "C" fn(*mut c_void, RthEntity) -> *mut c_void>,
         pub on_start: Option<extern "C" fn(*mut c_void, RthEntity)>,
         pub on_update: Option<extern "C" fn(*mut c_void, RthEntity, f32)>,
         pub on_destroy: Option<extern "C" fn(*mut c_void, RthEntity)>,
@@ -110,17 +111,28 @@ pub unsafe fn __init<B: Behaviour>(
 
     extern "C" fn start<B: Behaviour>(u: *mut c_void, e: u64) { guard(|| unsafe { &mut *(u as *mut B) }.start(Entity(e))) }
     extern "C" fn update<B: Behaviour>(u: *mut c_void, e: u64, dt: f32) { guard(|| unsafe { &mut *(u as *mut B) }.update(Entity(e), dt)) }
-    extern "C" fn destroy<B: Behaviour>(u: *mut c_void, e: u64) { guard(|| unsafe { &mut *(u as *mut B) }.destroy(Entity(e))) }
-    extern "C" fn unload<B: Behaviour>(u: *mut c_void) { drop(unsafe { Box::from_raw(u as *mut B) }) }
+    extern "C" fn destroy<B: Behaviour>(u: *mut c_void, e: u64) {
+        let mut b = unsafe { Box::from_raw(u as *mut B) };
+        guard(|| b.destroy(Entity(e)));
+    }
+    // `user` holds the constructor; each object gets its own boxed B.
+    extern "C" fn create<B: Behaviour>(user: *mut c_void, _e: u64) -> *mut c_void {
+        let make: fn() -> B = unsafe { std::mem::transmute(user) };
+        match std::panic::catch_unwind(make) {
+            Ok(b) => Box::into_raw(Box::new(b)) as *mut c_void,
+            Err(_) => { error("panic while creating instance"); std::ptr::null_mut() }
+        }
+    }
 
     let o = &mut *out;
     o.abi_version = sys::RTH_ABI_VERSION;
     o.name = name.as_ptr() as *const c_char;
-    o.user = Box::into_raw(Box::new(make())) as *mut c_void;
+    o.user = make as *mut c_void;
+    o.create_instance = Some(create::<B>);
     o.on_start = Some(start::<B>);
     o.on_update = Some(update::<B>);
     o.on_destroy = Some(destroy::<B>);
-    o.on_unload = Some(unload::<B>);
+    o.on_unload = None;
     0
 }
 

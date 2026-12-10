@@ -21,16 +21,21 @@ static void on_update(void *u, RthEntity self, float dt) {
     host->set_position(self, p);
 }
 
-static void on_unload(void *u) { free(u); }
+static void *create_instance(void *user, RthEntity self) {
+    (void)user; (void)self;
+    return calloc(1, sizeof(Bob));
+}
+
+static void on_destroy(void *u, RthEntity self) { (void)self; free(u); }
 
 RTH_EXPORT int32_t rethalyn_module_init(const RthHostApi *h, RthModule *out) {
     if (!h || h->abi_version != RTH_ABI_VERSION) return 1;
     host = h;
     out->abi_version = RTH_ABI_VERSION;
     out->name = "c_bob";
-    out->user = calloc(1, sizeof(Bob));
+    out->create_instance = create_instance;
     out->on_start = on_start;
     out->on_update = on_update;
-    out->on_unload = on_unload;
-    return out->user ? 0 : 2;
+    out->on_destroy = on_destroy;
+    return 0;
 }

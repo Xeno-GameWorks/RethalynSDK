@@ -20,6 +20,7 @@ namespace Rethalyn
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] public delegate int SetQuatFn(ulong e, RthQuat q);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] public delegate float TimeFn();
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] public delegate IntPtr CreateInstanceFn(IntPtr user, ulong self);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] public delegate void LifecycleFn(IntPtr user, ulong self);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] public delegate void UpdateFn(IntPtr user, ulong self, float dt);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] public delegate void UnloadFn(IntPtr user);
@@ -37,7 +38,7 @@ namespace Rethalyn
     {
         public uint size, abiVersion;
         public IntPtr name, user;
-        public IntPtr onStart, onUpdate, onDestroy, onUnload;
+        public IntPtr createInstance, onStart, onUpdate, onDestroy, onUnload;
     }
 
     /// Cross-platform dlopen/LoadLibrary so modules can be reloaded at runtime

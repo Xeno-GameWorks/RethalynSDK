@@ -16,9 +16,11 @@ The first host is **Unity**.
 
 1. The host loads a library and calls `rethalyn_module_init(host, &module)`.
 2. `host` is a table of engine functions: log, find entity, get or set position and rotation, time.
-3. The module fills `module` with its name, its state pointer, and the `on_start`, `on_update`,
-   `on_destroy` and `on_unload` callbacks.
-4. Every struct starts with `size` and `abi_version`, so the ABI can grow without breaking
+3. The module fills `module` with its name and its callbacks.
+4. Each library loads once. Every GameObject that uses it gets its own instance from
+   `create_instance`. The instance then receives `on_start`, `on_update` and `on_destroy`,
+   and `on_destroy` frees it. `on_unload` runs when the last user of the library is gone.
+5. Every struct starts with `size` and `abi_version`, so the ABI can grow without breaking
    modules that are already built.
 
 ## Layout
@@ -37,7 +39,7 @@ The first host is **Unity**.
 ## Build and test
 
 ```sh
-make test     # builds the C, C++, Rust and Zig examples and runs each through rth-testhost
+make test     # builds the C, C++, Rust and Zig examples; rth-testhost runs each on two objects
 ```
 
 ## Using it in Unity
@@ -52,11 +54,11 @@ unloaded. That makes hot reload possible later.
 ## Roadmap
 
 - [x] C ABI v1, Unity host, C/C++/Rust/Zig bindings, headless test host
+- [x] One module instance per GameObject, shared library loading, CI
 - [ ] Verify in the Unity Editor (Mono and IL2CPP)
 - [ ] Hot reload in the Editor (watch the file, unload, reload)
 - [ ] More host API: components, input, physics raycasts, instantiate/destroy
 - [ ] Kotlin/Native binding
 - [ ] WASM adapter module (wasmtime): sandboxed modules from any language that targets WASM
 - [ ] Python adapter module (embedded CPython)
-- [ ] One module instance per GameObject (create/destroy instance callbacks)
 - [ ] Hosts for other engines (Godot GDExtension, custom engines)
