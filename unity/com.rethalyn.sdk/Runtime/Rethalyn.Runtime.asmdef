@@ -1,0 +1,6 @@
+{
+  "name": "Rethalyn.Runtime",
+  "rootNamespace": "Rethalyn",
+  "allowUnsafeCode": false,
+  "autoReferenced": true
+}

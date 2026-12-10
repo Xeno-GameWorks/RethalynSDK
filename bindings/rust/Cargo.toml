@@ -1,0 +1,8 @@
+[package]
+name = "rethalyn"
+version = "0.1.0"
+edition = "2021"
+description = "Rust binding for the Rethalyn SDK"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
